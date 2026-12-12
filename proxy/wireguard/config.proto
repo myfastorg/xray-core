@@ -35,4 +35,32 @@ message DeviceConfig {
   bool is_client = 8;
   bool no_kernel_tun = 9;
   repeated string DNS = 10;
+  // RAPID PATCH (AmneziaWG): параметры обфускации AmneziaWG 3.1. Пусто — обычный WireGuard.
+  AmneziaConfig amnezia = 11;
+}
+
+// RAPID PATCH (AmneziaWG): параметры amneziawg-go v3 (UAPI-ключи в комментариях).
+// Диапазоны — строкой "a" или "a-b", как в .conf.
+message AmneziaConfig {
+  uint32 jc = 1;                        // jc
+  uint32 jmin = 2;                      // jmin
+  uint32 jmax = 3;                      // jmax
+  uint32 s1 = 4;                        // s1
+  uint32 s2 = 5;                        // s2
+  uint32 s3 = 6;                        // s3
+  uint32 s4 = 7;                        // s4
+  string h1 = 8;                        // h1
+  string h2 = 9;                        // h2
+  string h3 = 10;                       // h3
+  string h4 = 11;                       // h4
+  repeated string i = 12;               // i1..i5 (по порядку, пустая строка — пропуск)
+  string header_protection_key = 13;    // header_protection_key, hex 32 байта
+  string content_padding_addition = 14; // content_padding_addition
+  string rekey_after_time = 15;         // rekey_after_time
+  string rekey_timeout = 16;            // rekey_timeout
+  string reject_after_time = 17;        // reject_after_time
+  string keepalive_timeout = 18;        // keepalive_timeout
+  string max_handshake_attempts = 19;   // max_handshake_attempts
+  bool random_trailers = 20;            // random_trailers
+  bool disable_cookies = 21;            // disable_cookies
 }

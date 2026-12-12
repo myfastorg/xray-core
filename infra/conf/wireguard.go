@@ -67,6 +67,7 @@ type WireGuardConfig struct {
 	Reserved       []byte                 `json:"reserved"`
 	DomainStrategy string                 `json:"domainStrategy"`
 	DNS            []string               `json:"remoteDNS"`
+	Amnezia        *AmneziaWGConfig       `json:"amnezia"` // RAPID PATCH (AmneziaWG)
 }
 
 func (c *WireGuardConfig) Build() (proto.Message, error) {
@@ -143,6 +144,14 @@ func (c *WireGuardConfig) Build() (proto.Message, error) {
 	config.IsClient = c.IsClient
 	config.NoKernelTun = c.NoKernelTun
 	config.DNS = c.DNS
+
+	// RAPID PATCH (AmneziaWG)
+	if config.Amnezia, err = c.Amnezia.Build(); err != nil {
+		return nil, err
+	}
+	if config.Amnezia != nil && len(config.Reserved) != 0 {
+		return nil, errors.New(`"reserved" (WARP) and "amnezia" are mutually exclusive`)
+	}
 
 	return config, nil
 }

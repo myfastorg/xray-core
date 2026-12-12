@@ -165,8 +165,10 @@ type DeviceConfig struct {
 	IsClient       bool                        `protobuf:"varint,8,opt,name=is_client,json=isClient,proto3" json:"is_client,omitempty"`
 	NoKernelTun    bool                        `protobuf:"varint,9,opt,name=no_kernel_tun,json=noKernelTun,proto3" json:"no_kernel_tun,omitempty"`
 	DNS            []string                    `protobuf:"bytes,10,rep,name=DNS,proto3" json:"DNS,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// RAPID PATCH (AmneziaWG): параметры обфускации AmneziaWG 3.1. Пусто — обычный WireGuard.
+	Amnezia       *AmneziaConfig `protobuf:"bytes,11,opt,name=amnezia,proto3" json:"amnezia,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *DeviceConfig) Reset() {
@@ -269,6 +271,219 @@ func (x *DeviceConfig) GetDNS() []string {
 	return nil
 }
 
+func (x *DeviceConfig) GetAmnezia() *AmneziaConfig {
+	if x != nil {
+		return x.Amnezia
+	}
+	return nil
+}
+
+// RAPID PATCH (AmneziaWG): параметры amneziawg-go v3 (UAPI-ключи в комментариях).
+// Диапазоны — строкой "a" или "a-b", как в .conf.
+type AmneziaConfig struct {
+	state                  protoimpl.MessageState `protogen:"open.v1"`
+	Jc                     uint32                 `protobuf:"varint,1,opt,name=jc,proto3" json:"jc,omitempty"`                                                                         // jc
+	Jmin                   uint32                 `protobuf:"varint,2,opt,name=jmin,proto3" json:"jmin,omitempty"`                                                                     // jmin
+	Jmax                   uint32                 `protobuf:"varint,3,opt,name=jmax,proto3" json:"jmax,omitempty"`                                                                     // jmax
+	S1                     uint32                 `protobuf:"varint,4,opt,name=s1,proto3" json:"s1,omitempty"`                                                                         // s1
+	S2                     uint32                 `protobuf:"varint,5,opt,name=s2,proto3" json:"s2,omitempty"`                                                                         // s2
+	S3                     uint32                 `protobuf:"varint,6,opt,name=s3,proto3" json:"s3,omitempty"`                                                                         // s3
+	S4                     uint32                 `protobuf:"varint,7,opt,name=s4,proto3" json:"s4,omitempty"`                                                                         // s4
+	H1                     string                 `protobuf:"bytes,8,opt,name=h1,proto3" json:"h1,omitempty"`                                                                          // h1
+	H2                     string                 `protobuf:"bytes,9,opt,name=h2,proto3" json:"h2,omitempty"`                                                                          // h2
+	H3                     string                 `protobuf:"bytes,10,opt,name=h3,proto3" json:"h3,omitempty"`                                                                         // h3
+	H4                     string                 `protobuf:"bytes,11,opt,name=h4,proto3" json:"h4,omitempty"`                                                                         // h4
+	I                      []string               `protobuf:"bytes,12,rep,name=i,proto3" json:"i,omitempty"`                                                                           // i1..i5 (по порядку, пустая строка — пропуск)
+	HeaderProtectionKey    string                 `protobuf:"bytes,13,opt,name=header_protection_key,json=headerProtectionKey,proto3" json:"header_protection_key,omitempty"`          // header_protection_key, hex 32 байта
+	ContentPaddingAddition string                 `protobuf:"bytes,14,opt,name=content_padding_addition,json=contentPaddingAddition,proto3" json:"content_padding_addition,omitempty"` // content_padding_addition
+	RekeyAfterTime         string                 `protobuf:"bytes,15,opt,name=rekey_after_time,json=rekeyAfterTime,proto3" json:"rekey_after_time,omitempty"`                         // rekey_after_time
+	RekeyTimeout           string                 `protobuf:"bytes,16,opt,name=rekey_timeout,json=rekeyTimeout,proto3" json:"rekey_timeout,omitempty"`                                 // rekey_timeout
+	RejectAfterTime        string                 `protobuf:"bytes,17,opt,name=reject_after_time,json=rejectAfterTime,proto3" json:"reject_after_time,omitempty"`                      // reject_after_time
+	KeepaliveTimeout       string                 `protobuf:"bytes,18,opt,name=keepalive_timeout,json=keepaliveTimeout,proto3" json:"keepalive_timeout,omitempty"`                     // keepalive_timeout
+	MaxHandshakeAttempts   string                 `protobuf:"bytes,19,opt,name=max_handshake_attempts,json=maxHandshakeAttempts,proto3" json:"max_handshake_attempts,omitempty"`       // max_handshake_attempts
+	RandomTrailers         bool                   `protobuf:"varint,20,opt,name=random_trailers,json=randomTrailers,proto3" json:"random_trailers,omitempty"`                          // random_trailers
+	DisableCookies         bool                   `protobuf:"varint,21,opt,name=disable_cookies,json=disableCookies,proto3" json:"disable_cookies,omitempty"`                          // disable_cookies
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
+}
+
+func (x *AmneziaConfig) Reset() {
+	*x = AmneziaConfig{}
+	mi := &file_proxy_wireguard_config_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AmneziaConfig) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AmneziaConfig) ProtoMessage() {}
+
+func (x *AmneziaConfig) ProtoReflect() protoreflect.Message {
+	mi := &file_proxy_wireguard_config_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AmneziaConfig.ProtoReflect.Descriptor instead.
+func (*AmneziaConfig) Descriptor() ([]byte, []int) {
+	return file_proxy_wireguard_config_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *AmneziaConfig) GetJc() uint32 {
+	if x != nil {
+		return x.Jc
+	}
+	return 0
+}
+
+func (x *AmneziaConfig) GetJmin() uint32 {
+	if x != nil {
+		return x.Jmin
+	}
+	return 0
+}
+
+func (x *AmneziaConfig) GetJmax() uint32 {
+	if x != nil {
+		return x.Jmax
+	}
+	return 0
+}
+
+func (x *AmneziaConfig) GetS1() uint32 {
+	if x != nil {
+		return x.S1
+	}
+	return 0
+}
+
+func (x *AmneziaConfig) GetS2() uint32 {
+	if x != nil {
+		return x.S2
+	}
+	return 0
+}
+
+func (x *AmneziaConfig) GetS3() uint32 {
+	if x != nil {
+		return x.S3
+	}
+	return 0
+}
+
+func (x *AmneziaConfig) GetS4() uint32 {
+	if x != nil {
+		return x.S4
+	}
+	return 0
+}
+
+func (x *AmneziaConfig) GetH1() string {
+	if x != nil {
+		return x.H1
+	}
+	return ""
+}
+
+func (x *AmneziaConfig) GetH2() string {
+	if x != nil {
+		return x.H2
+	}
+	return ""
+}
+
+func (x *AmneziaConfig) GetH3() string {
+	if x != nil {
+		return x.H3
+	}
+	return ""
+}
+
+func (x *AmneziaConfig) GetH4() string {
+	if x != nil {
+		return x.H4
+	}
+	return ""
+}
+
+func (x *AmneziaConfig) GetI() []string {
+	if x != nil {
+		return x.I
+	}
+	return nil
+}
+
+func (x *AmneziaConfig) GetHeaderProtectionKey() string {
+	if x != nil {
+		return x.HeaderProtectionKey
+	}
+	return ""
+}
+
+func (x *AmneziaConfig) GetContentPaddingAddition() string {
+	if x != nil {
+		return x.ContentPaddingAddition
+	}
+	return ""
+}
+
+func (x *AmneziaConfig) GetRekeyAfterTime() string {
+	if x != nil {
+		return x.RekeyAfterTime
+	}
+	return ""
+}
+
+func (x *AmneziaConfig) GetRekeyTimeout() string {
+	if x != nil {
+		return x.RekeyTimeout
+	}
+	return ""
+}
+
+func (x *AmneziaConfig) GetRejectAfterTime() string {
+	if x != nil {
+		return x.RejectAfterTime
+	}
+	return ""
+}
+
+func (x *AmneziaConfig) GetKeepaliveTimeout() string {
+	if x != nil {
+		return x.KeepaliveTimeout
+	}
+	return ""
+}
+
+func (x *AmneziaConfig) GetMaxHandshakeAttempts() string {
+	if x != nil {
+		return x.MaxHandshakeAttempts
+	}
+	return ""
+}
+
+func (x *AmneziaConfig) GetRandomTrailers() bool {
+	if x != nil {
+		return x.RandomTrailers
+	}
+	return false
+}
+
+func (x *AmneziaConfig) GetDisableCookies() bool {
+	if x != nil {
+		return x.DisableCookies
+	}
+	return false
+}
+
 var File_proxy_wireguard_config_proto protoreflect.FileDescriptor
 
 const file_proxy_wireguard_config_proto_rawDesc = "" +
@@ -283,7 +498,7 @@ const file_proxy_wireguard_config_proto_rawDesc = "" +
 	"\n" +
 	"keep_alive\x18\x04 \x01(\tR\tkeepAlive\x12\x1f\n" +
 	"\vallowed_ips\x18\x05 \x03(\tR\n" +
-	"allowedIps\"\xee\x03\n" +
+	"allowedIps\"\xad\x04\n" +
 	"\fDeviceConfig\x12\x1d\n" +
 	"\n" +
 	"secret_key\x18\x01 \x01(\tR\tsecretKey\x12\x1a\n" +
@@ -296,7 +511,8 @@ const file_proxy_wireguard_config_proto_rawDesc = "" +
 	"\tis_client\x18\b \x01(\bR\bisClient\x12\"\n" +
 	"\rno_kernel_tun\x18\t \x01(\bR\vnoKernelTun\x12\x10\n" +
 	"\x03DNS\x18\n" +
-	" \x03(\tR\x03DNS\"\\\n" +
+	" \x03(\tR\x03DNS\x12=\n" +
+	"\aamnezia\x18\v \x01(\v2#.xray.proxy.wireguard.AmneziaConfigR\aamnezia\"\\\n" +
 	"\x0eDomainStrategy\x12\f\n" +
 	"\bFORCE_IP\x10\x00\x12\r\n" +
 	"\tFORCE_IP4\x10\x01\x12\r\n" +
@@ -304,7 +520,30 @@ const file_proxy_wireguard_config_proto_rawDesc = "" +
 	"\n" +
 	"FORCE_IP46\x10\x03\x12\x0e\n" +
 	"\n" +
-	"FORCE_IP64\x10\x04B^\n" +
+	"FORCE_IP64\x10\x04\"\xf3\x04\n" +
+	"\rAmneziaConfig\x12\x0e\n" +
+	"\x02jc\x18\x01 \x01(\rR\x02jc\x12\x12\n" +
+	"\x04jmin\x18\x02 \x01(\rR\x04jmin\x12\x12\n" +
+	"\x04jmax\x18\x03 \x01(\rR\x04jmax\x12\x0e\n" +
+	"\x02s1\x18\x04 \x01(\rR\x02s1\x12\x0e\n" +
+	"\x02s2\x18\x05 \x01(\rR\x02s2\x12\x0e\n" +
+	"\x02s3\x18\x06 \x01(\rR\x02s3\x12\x0e\n" +
+	"\x02s4\x18\a \x01(\rR\x02s4\x12\x0e\n" +
+	"\x02h1\x18\b \x01(\tR\x02h1\x12\x0e\n" +
+	"\x02h2\x18\t \x01(\tR\x02h2\x12\x0e\n" +
+	"\x02h3\x18\n" +
+	" \x01(\tR\x02h3\x12\x0e\n" +
+	"\x02h4\x18\v \x01(\tR\x02h4\x12\f\n" +
+	"\x01i\x18\f \x03(\tR\x01i\x122\n" +
+	"\x15header_protection_key\x18\r \x01(\tR\x13headerProtectionKey\x128\n" +
+	"\x18content_padding_addition\x18\x0e \x01(\tR\x16contentPaddingAddition\x12(\n" +
+	"\x10rekey_after_time\x18\x0f \x01(\tR\x0erekeyAfterTime\x12#\n" +
+	"\rrekey_timeout\x18\x10 \x01(\tR\frekeyTimeout\x12*\n" +
+	"\x11reject_after_time\x18\x11 \x01(\tR\x0frejectAfterTime\x12+\n" +
+	"\x11keepalive_timeout\x18\x12 \x01(\tR\x10keepaliveTimeout\x124\n" +
+	"\x16max_handshake_attempts\x18\x13 \x01(\tR\x14maxHandshakeAttempts\x12'\n" +
+	"\x0frandom_trailers\x18\x14 \x01(\bR\x0erandomTrailers\x12'\n" +
+	"\x0fdisable_cookies\x18\x15 \x01(\bR\x0edisableCookiesB^\n" +
 	"\x18com.xray.proxy.wireguardP\x01Z)github.com/xtls/xray-core/proxy/wireguard\xaa\x02\x14Xray.Proxy.WireGuardb\x06proto3"
 
 var (
@@ -320,22 +559,24 @@ func file_proxy_wireguard_config_proto_rawDescGZIP() []byte {
 }
 
 var file_proxy_wireguard_config_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_proxy_wireguard_config_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
+var file_proxy_wireguard_config_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
 var file_proxy_wireguard_config_proto_goTypes = []any{
 	(DeviceConfig_DomainStrategy)(0), // 0: xray.proxy.wireguard.DeviceConfig.DomainStrategy
 	(*PeerConfig)(nil),               // 1: xray.proxy.wireguard.PeerConfig
 	(*DeviceConfig)(nil),             // 2: xray.proxy.wireguard.DeviceConfig
-	(*protocol.User)(nil),            // 3: xray.common.protocol.User
+	(*AmneziaConfig)(nil),            // 3: xray.proxy.wireguard.AmneziaConfig
+	(*protocol.User)(nil),            // 4: xray.common.protocol.User
 }
 var file_proxy_wireguard_config_proto_depIdxs = []int32{
 	1, // 0: xray.proxy.wireguard.DeviceConfig.peers:type_name -> xray.proxy.wireguard.PeerConfig
-	3, // 1: xray.proxy.wireguard.DeviceConfig.users:type_name -> xray.common.protocol.User
+	4, // 1: xray.proxy.wireguard.DeviceConfig.users:type_name -> xray.common.protocol.User
 	0, // 2: xray.proxy.wireguard.DeviceConfig.domain_strategy:type_name -> xray.proxy.wireguard.DeviceConfig.DomainStrategy
-	3, // [3:3] is the sub-list for method output_type
-	3, // [3:3] is the sub-list for method input_type
-	3, // [3:3] is the sub-list for extension type_name
-	3, // [3:3] is the sub-list for extension extendee
-	0, // [0:3] is the sub-list for field type_name
+	3, // 3: xray.proxy.wireguard.DeviceConfig.amnezia:type_name -> xray.proxy.wireguard.AmneziaConfig
+	4, // [4:4] is the sub-list for method output_type
+	4, // [4:4] is the sub-list for method input_type
+	4, // [4:4] is the sub-list for extension type_name
+	4, // [4:4] is the sub-list for extension extendee
+	0, // [0:4] is the sub-list for field type_name
 }
 
 func init() { file_proxy_wireguard_config_proto_init() }
@@ -349,7 +590,7 @@ func file_proxy_wireguard_config_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_proxy_wireguard_config_proto_rawDesc), len(file_proxy_wireguard_config_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   2,
+			NumMessages:   3,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

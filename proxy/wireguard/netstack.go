@@ -19,8 +19,8 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/amnezia-vpn/amneziawg-go/v3/tun"
 	"github.com/xtls/xray-core/transport/internet"
-	"golang.zx2c4.com/wireguard/tun"
 
 	"golang.org/x/net/dns/dnsmessage"
 	"gvisor.dev/gvisor/pkg/buffer"
@@ -66,6 +66,7 @@ func CreateNetTUN(localAddresses, dnsServers []netip.Addr, mtu int, handleLocal 
 	if tcpipErr != nil {
 		return nil, nil, nil, fmt.Errorf("could not enable TCP SACK: %v", tcpipErr)
 	}
+	limitNetstackBuffers(dev.stack) // RAPID PATCH (AmneziaWG): потолки буферов под NE iOS
 	dev.notifyHandle = dev.ep.AddNotify(dev)
 	tcpipErr = dev.stack.CreateNIC(1, dev.ep)
 	if tcpipErr != nil {
@@ -129,6 +130,13 @@ func (tun *netTun) Read(buf [][]byte, sizes []int, offset int) (int, error) {
 		return 0, os.ErrClosed
 	}
 
+	// RAPID PATCH: смещение (заголовок + паддинг S4 AmneziaWG) больше буфера пакета (на iOS — 1700)
+	// паниковало срезом и роняло процесс. Конфиг такой S4 уже не пропускает (infra/conf), но падать
+	// здесь нельзя ни при каком. Пакет отбрасываем: ошибка чтения закрыла бы устройство целиком.
+	if offset > len(buf[0]) {
+		view.Release()
+		return 0, nil
+	}
 	n, err := view.Read(buf[0][offset:])
 	if err != nil {
 		return 0, err

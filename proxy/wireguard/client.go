@@ -8,10 +8,12 @@ import (
 	"reflect"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
-	"golang.zx2c4.com/wireguard/tun"
+	"github.com/amnezia-vpn/amneziawg-go/v3/tun"
 
+	"github.com/amnezia-vpn/amneziawg-go/v3/device"
 	"github.com/xtls/xray-core/common"
 	"github.com/xtls/xray-core/common/buf"
 	"github.com/xtls/xray-core/common/dice"
@@ -28,7 +30,6 @@ import (
 	"github.com/xtls/xray-core/features/stats"
 	"github.com/xtls/xray-core/transport"
 	"github.com/xtls/xray-core/transport/internet"
-	"golang.zx2c4.com/wireguard/device"
 )
 
 type entry struct {
@@ -49,6 +50,10 @@ type Handler struct {
 	tnet *Net
 	dev  *device.Device
 	mu   sync.Mutex
+
+	// RAPID PATCH: UAPI-конфиг устройства и принят ли он (init повторяет IpcSet на том же dev).
+	ipcConf    string
+	configured bool
 
 	// TODO: cache cleanup loop
 	local   bool
@@ -285,15 +290,24 @@ func (h *Handler) init(ctx context.Context) error {
 		return errors.New("closed")
 	}
 	if h.dev != nil {
+		// RAPID PATCH: устройство одно на обработчик, даже если его конфиг ещё не принят (см. ниже).
+		if !h.configured {
+			if err := h.ipcSet(); err != nil {
+				return err
+			}
+		}
 		return h.dev.Up()
 	}
 	resolveFunc := h.resolveLocal
+	// RAPID PATCH: устройство переживает флоу, который его создал, — сокет до сервера не должен
+	// зависеть от отмены контекста этого флоу (повторный Up идёт уже без него).
+	dialCtx := context.WithoutCancel(ctx)
 	listenFunc := func() (net.PacketConn, error) {
 		dest, err := net.ParseDestination("udp:" + h.conf.Peers[0].Endpoint)
 		if err != nil {
 			return nil, err
 		}
-		conn, err := internet.DialSystem(ctx, dest, h.streamSettings.SocketSettings)
+		conn, err := internet.DialSystem(dialCtx, dest, h.streamSettings.SocketSettings)
 		if err != nil {
 			return nil, err
 		}
@@ -338,13 +352,25 @@ func (h *Handler) init(ctx context.Context) error {
 			})
 		},
 	}
-	dev := device.NewDevice(h.tun, bind, logger)
+	// RAPID PATCH: поля bind — ДО NewDevice. CreateNetTUN уже положил в очередь EventUp, и горутина
+	// устройства зовёт Up → bind.Open (читает listenFunc) сразу после NewDevice: апстрим заполнял их
+	// после — гонка (-race в amnezia_e2e_test), а с nil listenFunc — паника процесса.
+	var devRef atomic.Pointer[device.Device]
 	bind.resolveFunc = resolveFunc
 	bind.listenFunc = listenFunc
-	bind.downFunc = dev.Down
+	bind.downFunc = func() error {
+		if d := devRef.Load(); d != nil {
+			return d.Down()
+		}
+		return nil
+	}
 	bind.reserved = h.conf.Reserved
+	bind.keepHeader = h.conf.Amnezia != nil // RAPID PATCH (AmneziaWG)
+	dev := device.NewDevice(h.tun, bind, logger)
+	devRef.Store(dev)
 	var cfg strings.Builder
 	cfg.WriteString("private_key=" + h.conf.SecretKey + "\n")
+	writeAmneziaUAPI(&cfg, h.conf.Amnezia) // RAPID PATCH (AmneziaWG)
 	for _, peer := range h.conf.Peers {
 		cfg.WriteString("public_key=" + peer.PublicKey + "\n")
 		if peer.PreSharedKey != "" {
@@ -358,15 +384,28 @@ func (h *Handler) init(ctx context.Context) error {
 			cfg.WriteString("persistent_keepalive_interval=" + peer.KeepAlive + "\n")
 		}
 	}
-	err := dev.IpcSet(cfg.String())
-	if err != nil {
-		return err
-	}
-	err = dev.Up()
-	if err != nil {
-		return err
-	}
+	// RAPID PATCH: NewDevice уже запустил горутины, читающие общий h.tun. Раньше при ошибке
+	// IpcSet/Up устройство бросалось, а следующий флоу создавал ещё одно: «зомби» копились
+	// (20 флоу — 858 горутин) и делили пакеты h.tun с живым. Теперь устройство закрепляется
+	// сразу, а неудачный IpcSet (не разрешился адрес сервера, отказ конфига) или Up (сеть, гейт
+	// памяти) следующий флоу повторяет на нём же.
 	h.dev = dev
+	h.ipcConf = cfg.String()
+	if err := h.ipcSet(); err != nil {
+		return err
+	}
+	return dev.Up()
+}
+
+// ipcSet применяет конфиг устройства. RAPID PATCH: amneziawg-go применяет параметры обфускации
+// последними, и при их отказе пир (endpoint, keepalive) уже стоит, а устройство поднимается само
+// (EventUp) — оно слало бы рукопожатия обычного WireGuard, которые DPI узнаёт. Отказ — пиров нет.
+func (h *Handler) ipcSet() error {
+	if err := h.dev.IpcSet(h.ipcConf); err != nil {
+		h.dev.RemoveAllPeers()
+		return err
+	}
+	h.configured = true
 	return nil
 }
 
