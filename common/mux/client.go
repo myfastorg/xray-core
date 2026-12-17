@@ -16,6 +16,7 @@ import (
 	"github.com/xtls/xray-core/common/signal/done"
 	"github.com/xtls/xray-core/common/task"
 	"github.com/xtls/xray-core/common/xudp"
+	"github.com/xtls/xray-core/core"
 	"github.com/xtls/xray-core/proxy"
 	"github.com/xtls/xray-core/transport"
 	"github.com/xtls/xray-core/transport/internet"
@@ -133,6 +134,20 @@ type DialingWorkerFactory struct {
 	Proxy    proxy.Outbound
 	Dialer   internet.Dialer
 	Strategy ClientStrategy
+	// Ctx is the context the owning outbound handler was created with. Only the
+	// core instance is taken from it: a worker outlives the dispatch that created
+	// it, so cancellation and other values are not inherited.
+	Ctx context.Context
+}
+
+// baseContext returns a background context carrying the core instance of the
+// owning handler, if known, so that the worker's connection is dialed on behalf
+// of that instance, like any other outbound connection.
+func (f *DialingWorkerFactory) baseContext() context.Context {
+	if f.Ctx == nil || core.FromContext(f.Ctx) == nil {
+		return context.Background()
+	}
+	return core.ToBackgroundDetachedContext(f.Ctx)
 }
 
 func (f *DialingWorkerFactory) Create() (*ClientWorker, error) {
@@ -152,7 +167,7 @@ func (f *DialingWorkerFactory) Create() (*ClientWorker, error) {
 		outbounds := []*session.Outbound{{
 			Target: net.TCPDestination(muxCoolAddress, muxCoolPort),
 		}}
-		ctx := session.ContextWithOutbounds(context.Background(), outbounds)
+		ctx := session.ContextWithOutbounds(f.baseContext(), outbounds)
 		ctx, cancel := context.WithCancel(ctx)
 
 		if errP := p.Process(ctx, &transport.Link{Reader: uplinkReader, Writer: downlinkWriter}, d); errP != nil {
